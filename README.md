@@ -10,7 +10,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "scroll-xeno",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "creator": { "@type": "Person", "name": "cyw" },
   "contributor": { "@type": "Person", "name": "Jeet1511", "sameAs": "https://github.com/jeet1511" },
   "maintainer": { "@type": "Person", "name": "Jeet1511", "sameAs": "https://github.com/jeet1511" },
@@ -20,8 +20,7 @@
 }
 ```
 
-An agent skill — for Claude Code, Codex, and any `SKILL.md`-compatible agent — that
-turns any brand, product, or industry into a **scroll-driven cinematic landing page**.
+An agent skill for Claude Code, Codex, and other `SKILL.md`-compatible agents. Scroll-Xeno directs and builds cinematic, chaptered editorial, and product experiences with a readable static baseline.
 As the visitor scrolls, a pre-rendered camera travels through a series of AI-generated
 scenes as **one unbroken shot**: down flies it forward, up plays it back. The scroll
 position never triggers cuts or transitions — it simply moves time along a single
@@ -41,10 +40,19 @@ re-decides it:
   slides past beneath the same view, no rotation, no reveals. The calmest and cheapest
   to re-roll.
 
-## What v1.0 adds (Jeet1511 production extension)
+## Build as a vibe coder
 
-Everything below shipped in a real build and is folded into `SKILL.md` and the
-upgraded `references/scrub-engine.js`:
+Ask for the site in your own words. Scroll-Xeno asks only the plain-language questions it needs, then builds a usable codebase. For media you generate yourself, it creates [two-file prompt folders](skills/xscroll/references/build-and-handoff.md#hand-off-image-and-video-prompts) organized by section. Copy `prompt.md` into your preferred tool and follow the named text file for the exact filename to save.
+
+## What v1.1 adds
+
+- The [entry point](skills/xscroll/SKILL.md) routes art direction, motion and continuous camera production independently.
+- [Scene cues](skills/xscroll/references/scene-cues.md) adds active chapter navigation and optional progress to native sections. See the [editorial study](skills/xscroll/examples/field-notes.html) and [product study](skills/xscroll/examples/relay.html).
+- The scrub engine now supports scene anchors, functional cleanup, poster recovery after decode failure, and demand-driven frame updates.
+
+## v1.0 production extension by Jeet1511
+
+The bundled engine implements playback and pacing below. The [field notes](skills/xscroll/references/cinematic-integration.md#production-techniques-v10--jeet1511-field-notes) document the intro, countdown, loader and admin surface from a prior build.
 
 - **Scrub-performance hardening** — keyframe/GOP diagnosis for stuttering clips,
   content-preserving scrub-optimized re-encode (GOP 8 / crf 20 / faststart), seek
@@ -102,15 +110,7 @@ Then just ask for a scroll-through world landing page, or invoke `/xscroll`
   (a 6-scene 1080p chain ≈ $27). The skill re-checks the endpoint schema each
   build and keeps qualification probes in the pipeline for when the catalog
   changes; Higgsfield credits remain the fallback biller.
-- **Manual asset path:** if you render the stills/clips yourself from the skill's
-  prompt files, none of the AI CLIs above are needed — only `ffmpeg` (and Python
-  for the optional knockout). The skill writes every prompt to a file plus a
-  `HANDOFF.md` spec table per phase (prompt file, conditioning frame(s), the exact
-  output filename, and a live status column), then **validates what comes back** —
-  count, dimensions, aspect, duration, and that frame 0 of each clip matches the
-  handed-over start frame — before anything is chained. Your video tool must accept
-  a start frame (and, for fly-through connectors, an end frame) or the seams can't
-  lock; the walkthrough architecture needs no end-frame support.
+- **User-rendered assets:** follow the [section-by-section handoff](skills/xscroll/references/build-and-handoff.md#hand-off-image-and-video-prompts). Cinematic frame preparation and encoding use `ffmpeg`. Seamless clips need start-image support and connectors also need end-image support.
 
 ## What it does
 
@@ -154,8 +154,16 @@ When invoked, the skill:
 
 ```
 skills/xscroll/
-├── SKILL.md                    the procedure + the seam rule + gotchas
+├── SKILL.md                   task routing and shared workflow
+├── examples/                  editorial and product browser studies
+├── scripts/                   package validation and boundary-frame comparison
 └── references/
+    ├── cinematic*.md            setup, production, integration and recovery
+    ├── art-direction.md         visual and responsive composition decisions
+    ├── motion.md                effect selection and fallback choreography
+    ├── verification.md         scenario checks and motion ablation
+    ├── scene-cues.md           native section navigation and progress examples
+    ├── scene-cues.js           optional framework-agnostic chapter cues
     ├── prompts.md              intake checklist + every Higgsfield prompt template
     ├── pipeline.md             copy-paste batch scripts (generate → frames → connectors → encode)
     ├── scrub-engine.js         portable, config-driven scrub engine (blob-seek, lazy load, seam crossfade)
@@ -177,6 +185,12 @@ skills/xscroll/
   2 stills + 2 sequential legs, no connectors, no end-frame support needed. The right
   first run, and a good live-demo format.
 - The generated `.mp4`/`.webp` assets are produced per project; they're not shipped here.
+
+## Design provenance
+
+- Scroll Craft informed page grammar, depth planes, and verification at multiple scroll positions. Scroll-Xeno selects the number of devices by the brief and keeps continuity available.
+- Telo3 informed bounded reference loading and separating automated signals from design judgment.
+- Xeno Web Templates informed component-scale study and role-based tokens. The shipped studies and scene-cue code are original. The package carries the original Scroll-Xeno MIT attribution.
 
 ## License
 

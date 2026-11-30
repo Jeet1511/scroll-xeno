@@ -17,11 +17,22 @@
 </head>
 <body>
   <div id="top"></div>
+  <main>
   <div id="world"></div>
+  <noscript>
+    <!-- Replace with the real project summary and usable destination. -->
+    <div style="max-width:42rem;margin:3rem auto;padding:1rem;color:#241d2b">
+      <h1>The world of BRAND</h1>
+      <p>Travel from the source to the finished product.</p>
+      <p><a href="mailto:hello@example.com">Contact the team</a></p>
+    </div>
+  </noscript>
+  </main>
 
   <script src="scrub-engine.js"></script>
   <script>
     mountLetsScroll(document.getElementById('world'), {
+      heroHeading: true,
       brand: { name: 'BRAND', href: '#top' },
       cta: { label: 'Order now', href: '#finale' },
       hint: 'scroll to fly in',
@@ -57,7 +68,7 @@
                  secondary: { label: 'See more', href: '#' } },
         },
       ],
-      // length === sections.length - 1, in order. Generated per SKILL.md Step 5.
+      // length === sections.length - 1, in order. Generated per cinematic-production.md Step 5.
       connectors: [
         'assets/vid/conn1.mp4',
         // 'assets/vid/conn2.mp4', …

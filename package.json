@@ -1,11 +1,19 @@
 {
   "name": "scroll-xeno",
-  "version": "1.0.0",
-  "description": "Scroll-Xeno (xscroll) — agent skill for immersive scroll-scrubbed 'fly through the world' cinematic landing pages: frame-locked AI video chains, portable scrub engine, interactive beats, countdown gate, hidden admin panel, Vercel deployment. Production extension by Jeet1511.",
+  "version": "1.2.0",
+  "description": "Art-direct and build premium scroll-led websites, chaptered stories, product experiences, and seamless camera flights with a portable scroll-scrub engine.",
   "author": "Jeet1511 <https://github.com/jeet1511>",
   "contributors": [
-    { "name": "Jeet1511", "url": "https://github.com/jeet1511", "role": "v1.0 production extension & maintainer" },
-    { "name": "cyw", "email": "cyw@cywang.me", "role": "original skill" }
+    {
+      "name": "Jeet1511",
+      "url": "https://github.com/jeet1511",
+      "role": "v1.0 production extension & maintainer"
+    },
+    {
+      "name": "cyw",
+      "email": "cyw@cywang.me",
+      "role": "original skill"
+    }
   ],
   "license": "MIT",
   "homepage": "https://github.com/jeet1511/scroll-xeno",
@@ -33,5 +41,8 @@
     "seedance",
     "diorama",
     "vercel"
-  ]
+  ],
+  "scripts": {
+    "test": "node skills/xscroll/scripts/validate.mjs"
+  }
 }

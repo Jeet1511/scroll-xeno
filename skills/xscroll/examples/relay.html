@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161915">
+<title>Relay 01 — A daylight task light</title>
+<style>
+  :root { color-scheme:dark; --base:#161915; --ink:#f1f3df; --soft:#b9bfaa; --acid:#d8f768; --edge:#727a61; --pad:clamp(1.2rem,6vw,6.5rem); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--base); color:var(--ink); font:1rem/1.5 system-ui,sans-serif; }
+  a { color:inherit; text-underline-offset:.25em; }
+  :focus-visible { outline:2px solid currentColor; outline-offset:5px; }
+  .skip { position:absolute; z-index:3; left:1rem; top:1rem; transform:translateY(-200%); background:var(--acid); color:#161915; padding:.55rem; }
+  .skip:focus { transform:none; }
+  header { position:sticky; z-index:2; top:0; padding:.8rem var(--pad); background:var(--base); border-bottom:1px solid var(--edge); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.25rem 1rem; }
+  header strong { font-size:1.15rem; letter-spacing:-.075em; }
+  nav { display:flex; gap:clamp(.75rem,3vw,2.5rem); flex-wrap:wrap; }
+  nav a { color:var(--soft); min-height:28px; display:inline-flex; align-items:center; padding:.25rem 0; }
+  nav a[aria-current] { color:var(--acid); }
+  section { scroll-margin-top:6rem; padding:clamp(3rem,9vw,8rem) var(--pad); }
+  .hero { min-height:78svh; display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:center; gap:clamp(2rem,6vw,7rem); }
+  h1,h2 { margin:.15em 0 .35em; line-height:.99; font-weight:720; letter-spacing:-.065em; }
+  h1 { font-size:clamp(3.4rem,8vw,9rem); }
+  h2 { font-size:clamp(2.7rem,6vw,6rem); }
+  p { max-width:38ch; }
+  .overline { color:var(--acid); font:.78rem/1.4 ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; }
+  .product { margin:0; background:#252b20; border:1px solid var(--edge); padding:clamp(1.2rem,4vw,3rem); min-width:0; }
+  .drawing { display:block; width:100%; height:auto; }
+  .product figcaption { color:var(--soft); margin-top:1rem; font-size:.875rem; }
+  .spec { color:#161915; background:var(--acid); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.8fr); gap:2rem 6vw; align-items:end; }
+  .spec dl { margin:0; }
+  .spec dl div { border-top:1px solid #465222; display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:.8rem 0; }
+  .spec dd { margin:0; text-align:right; font-weight:700; }
+  .use { min-height:57svh; }
+  details { max-width:38rem; border-block:1px solid var(--edge); padding:.85rem 0; }
+  summary { cursor:pointer; }
+  @media (prefers-reduced-motion:no-preference) {
+    .shade { transform-origin:231px 151px; transform:rotate(calc(-7deg - var(--scene-progress,.2) * 24deg)); }
+  }
+  @media (max-width:45rem) { .hero,.spec { grid-template-columns:1fr; } .hero { min-height:0; } }
+</style>
+</head>
+<body id="relay">
+<a class="skip" href="#content">Skip to content</a>
+<header><strong>RELAY / 01</strong><nav aria-label="Product sections">
+  <a href="#design" data-scene-link="design">Design</a>
+  <a href="#spec" data-scene-link="spec">Specs</a>
+  <a href="#setup" data-scene-link="setup">Setup</a>
+</nav></header>
+<main id="content" tabindex="-1">
+<section class="hero" id="design" data-scene data-scene-progress>
+  <div><p class="overline">Adjustable task light</p><h1>Light where you work.</h1>
+  <p>Turn the shade to move the light from your notebook to the material in your hands.</p><a href="#spec">See the dimensions ↓</a></div>
+  <figure class="product">
+    <svg class="drawing" viewBox="0 0 430 340" role="img" aria-labelledby="lamp-label">
+      <title id="lamp-label">Side view of Relay's adjustable shade, hinge, vertical stem and base</title>
+      <path d="M30 301H399M50 275V57M50 74H69M50 259H69" fill="none" stroke="#9aa78b" stroke-width="1" stroke-dasharray="4 5"/>
+      <path d="M145 290H324l-13 11H156Z" fill="#99b34d"/>
+      <path d="M228 291V156" fill="none" stroke="#b4ce59" stroke-width="15"/>
+      <g class="shade"><path d="M222 149 262 99H340L366 150 263 172Z" fill="#d8f768"/>
+      <path d="M263 172 366 150 370 163 268 187Z" fill="#fafddc"/></g>
+      <circle cx="231" cy="151" r="14" fill="#313c22" stroke="#d8f768" stroke-width="3"/>
+    </svg>
+    <figcaption>Side elevation showing the adjustable hinge.</figcaption>
+  </figure>
+</section>
+<section class="spec" id="spec" data-scene>
+  <div><h2>Fits a small desk.</h2><p>The full-width base supports the stem while leaving room to slide a notebook in front.</p></div>
+  <dl><div><dt>Height</dt><dd>420 mm</dd></div><div><dt>Base width</dt><dd>170 mm</dd></div><div><dt>Shade travel</dt><dd>75°</dd></div></dl>
+</section>
+<section class="use" id="setup" data-scene>
+  <h2>Set the angle.</h2><p>Start with the shade level, then lower it until the beam just reaches the edge of the work surface.</p>
+  <details><summary>How do I avoid screen glare?</summary><p>Place the lamp to one side, below the top edge of the monitor. Turn the shade down and away until the lamp is no longer reflected in the display.</p></details>
+</section>
+</main>
+<script type="module">
+  import { mountSceneCues } from '../references/scene-cues.js';
+  mountSceneCues(document.querySelector('#relay'));
+</script>
+</body>
+</html>

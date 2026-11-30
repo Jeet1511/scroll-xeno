@@ -14,27 +14,22 @@ Collect and write down:
 - `STYLE` — the art direction (default below).
 - `SECTIONS[]` — ordered list; for each: `id`, `label`, `subject` (what's in the diorama), `eyebrow`, `title`, `body` (≤ 1 sentence), `tags[]` (0–3). Last section = hero product + CTA.
 - `N` — scene count: 2 (teaser: opener + hero/CTA) | 4 (short journey) | 6 (full
-  film — **maximum**). **Always asked** (SKILL Step 1.5) before proposing the section
-  list. Assets = N stills + (2N−1) clips.
+  film — **maximum**). Resolve from [intake](cinematic.md#step-1--interview-the-user). Assets = N stills plus N legs for A or 2N−1 clips for B.
 - `CAMERA` — fly-through (arch B: dives + aerial hops — the flagship-demo look) |
   walkthrough (arch A: one continuous forward flight) | locked-iso (arch A + the
-  locked-iso clause below: one fixed angle for the whole film). **Always asked**
-  (SKILL Step 1.4), presented by feel with a one-line trade-off each.
-- `MOBILE` — yes/no. **Always asked** (SKILL Step 1.6), presented to the user
-  with the ~2× credit cost stated. Yes = the **native 9:16 portrait chain**
+  locked-iso clause below: one fixed angle for the whole film). Confirm by feel if the brief leaves the camera open.
+- `MOBILE` — yes/no. Confirm any additional portrait render with the user and state the added scope and cost. Yes = the **native 9:16 portrait chain**
   (pipeline §6b): portrait renders of every dive/connector +
   `clipMobile`/`connectorsMobile`/`stillMobile` wiring + the full mobile QA. The
   §6 crop encodes are a no-credits stopgap only.
-- `ASSET_SOURCE` — automatic (the skill renders: Higgsfield/Codex stills,
-  Monid/Higgsfield video) | manual (the skill writes every prompt file + the
-  conditioning frames; the user renders in tools of their choice and drops the
-  finished files into `$WORK`). **Always asked** (SKILL Step 1.7). On the manual
+- `ASSET_SOURCE` — supplied (existing files, verify locally) | automatic (the skill renders: Higgsfield/Codex stills,
+  Monid/Higgsfield video) | manual (the user generates from the [media handoff folders](build-and-handoff.md#hand-off-image-and-video-prompts) and saves each result beside its prompt). Resolve before rendering (cinematic.md Step 1.7). On the manual
   path `VIDEO_TIER`/`STILLS_SOURCE` below don't apply — but the user's video tool
   must accept a start frame (and, for arch B connectors, an end frame).
 - `VIDEO_TIER` — (automatic path only) default is `seedance_2_0` **via Monid**
   (pay-per-clip; previz = same endpoint at 480p, final at 1080p).
   Higgsfield-credit alternates: draft (`seedance_2_0_mini`) | standard
-  (`seedance_2_0`) | alternate (`kling3_0`). Chosen by cost at SKILL Step 1.8,
+  (`seedance_2_0`) | alternate (`kling3_0`). Chosen by cost at cinematic.md Step 1.8,
   with the estimated total stated before anything renders.
 - `STILLS_SOURCE` — (automatic path only) higgsfield (`gpt_image_2`, spends
   credits) | codex (`image_gen`, subscription-billed; only offer when the Codex
@@ -111,7 +106,7 @@ steady forward glide toward [the doorway / opening / direction of the next scene
 Reversals are safe *inside* a leg (it's one continuous render) — only a seam may never
 reverse. That's why "ease back out" is fine mid-leg.
 
-**Locked-iso clause** (`CAMERA` = locked isometric glide — SKILL Step 1.4/Step 4):
+**Locked-iso clause** (`CAMERA` = locked isometric glide — cinematic.md Step 1.4 and cinematic-production.md Step 4):
 skip this library entirely and put this clause, verbatim, in the mid-leg slot of
 EVERY leg:
 
@@ -158,7 +153,7 @@ Smooth, graceful, slow motion, subtle parallax. No text, no captions.
 For scenes with no building to open (a field, a plaza, a road), replace the roof clause
 with "the camera flies low across [the scene] toward [focal point]."
 
-Params by chain model (SKILL Step 4 table): seedance —
+Params by chain model (cinematic-production.md Step 4 table): seedance —
 `--mode std --resolution 1080p --aspect_ratio 16:9 --duration 8`, no audio flag;
 kling3_0 — `--mode std --sound off --aspect_ratio 16:9 --duration 10` (no `--resolution`
 param). Same for architecture-A legs.

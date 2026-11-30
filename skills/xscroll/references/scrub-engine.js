@@ -64,7 +64,8 @@
    ========================================================================== */
 
 function mountLetsScroll(container, config) {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = motion.matches;
   // Phone detection. `coarse` is captured once (input type doesn't change mid-session);
   // the ≤860px query is read live via isMobile() so a desktop resize/DevTools toggle
   // switches sources and seek behaviour without a reload.
@@ -88,15 +89,15 @@ function mountLetsScroll(container, config) {
   if (!N) return;
 
   injectCSS();
-  container.classList.add('sw-root');
+
 
   // ---- build the interleaved segment chain: dive0, conn0, dive1, … diveN-1 ----
-  const SEGMENTS = [];
+  const SEGMENTS = [], dives = [];
   SECTIONS.forEach((s, i) => {
     const dive = { kind: 'dive', si: i, clip: s.clip, clipM: s.clipMobile, still: s.still, stillM: s.stillMobile,
                    accent: s.accent, w: s.scroll || DIVE_W, linger: s.linger || 0 };
     SEGMENTS.push(dive);
-    s._seg = dive;
+    dives.push(dive);
     // A connector is optional: if connectors[i] is falsy, the two dives simply
     // crossfade directly (no fly-over). Lets a page complete even when a
     // connector can't be generated (e.g. a content-filter false-positive).
@@ -126,7 +127,9 @@ function mountLetsScroll(container, config) {
     const nm = el('span', 'sw-brand__name'); nm.textContent = config.brand.name || ''; brand.appendChild(nm);
     topbar.appendChild(brand);
   }
-  const nav = el('nav', 'sw-nav'); if (config.nav !== false) topbar.appendChild(nav);
+  const nav = el('nav', 'sw-nav');
+  nav.setAttribute('aria-label', 'Scenes');
+  if (config.nav !== false) topbar.appendChild(nav);
   if (config.cta && config.cta.label) {
     const c = el('a', 'sw-topcta'); c.href = config.cta.href || '#'; c.textContent = config.cta.label;
     topbar.appendChild(c);
@@ -140,14 +143,20 @@ function mountLetsScroll(container, config) {
   hint.appendChild(el('i'));
   const track = el('div', 'sw-track');
 
-  [sky, scrollbar, topbar, stage, copylayer, route, hint, track].forEach(n => container.appendChild(n));
+  const nodes = [sky, scrollbar, topbar, stage, copylayer, route, hint, track];
+  const hadRoot = container.classList.contains('sw-root');
+  const originalAccent = container.style.getPropertyValue('--sw-accent');
+  const originalPriority = container.style.getPropertyPriority('--sw-accent');
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  let readFrame = 0, seekFrame = 0;
+  container.classList.add('sw-root');
+  nodes.forEach(n => container.appendChild(n));
 
   // segment scenes
   SEGMENTS.forEach(s => {
     const scene = el('div', 'sw-scene'); scene.style.setProperty('--sw-accent', s.accent || '');
     const img = el('img', 'sw-scene__still'); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy';
-    const poster = (isMobile() && s.stillM) ? s.stillM : s.still;
-    if (poster) img.src = poster;
     scene.appendChild(img); stage.appendChild(scene);
     s.el = scene; s.img = img; s.video = null; s.hasClip = false;
     s.loading = false; s.ready = false; s.cur = 0; s.target = 0; s.visible = false;
@@ -155,24 +164,33 @@ function mountLetsScroll(container, config) {
   });
 
   // per-section copy / route / nav
-  const copies = [], dots = [];
+  const copies = [], dots = [], anchors = [];
   SECTIONS.forEach((s, i) => {
     const c = el('article', 'sw-copy'); c.style.setProperty('--sw-accent', s.accent || '');
+    const heading = i === 0 && config.heroHeading === true ? 'h1' : 'h2';
+    const label = s.label || s.title || 'Scene ' + (i + 1);
+    if (s.id && !document.getElementById(s.id)) {
+      const marker = el('span', 'sw-anchor');
+      marker.id = s.id;
+      track.appendChild(marker);
+      anchors[i] = marker;
+    }
     c.innerHTML =
       `<span class="sw-copy__num">${pad(i + 1)} / ${pad(N)}</span>` +
       (s.eyebrow ? `<span class="sw-copy__eyebrow">${esc(s.eyebrow)}</span>` : '') +
-      (s.title ? `<h2 class="sw-copy__title">${esc(s.title)}</h2>` : '') +
+      (s.title ? `<${heading} class="sw-copy__title">${esc(s.title)}</${heading}>` : '') +
       (s.body ? `<p class="sw-copy__body">${esc(s.body)}</p>` : '') +
       (s.tags && s.tags.length ? `<ul class="sw-copy__tags">${s.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
       (s.cta ? `<div class="sw-copy__cta">${ctaBtns(s.cta)}</div>` : '');
     copylayer.appendChild(c); copies.push(c);
 
     const dot = el('button', 'sw-route__dot'); dot.style.setProperty('--sw-accent', s.accent || '');
-    dot.innerHTML = `<span class="sw-route__label">${esc(s.label || '')}</span><i></i>`;
+    dot.type = 'button';
+    dot.innerHTML = `<span class="sw-route__label">${esc(label)}</span><i></i>`;
     dot.addEventListener('click', () => jumpTo(i)); route.appendChild(dot); dots.push(dot);
 
     if (config.nav !== false) {
-      const b = el('button', 'sw-nav__item'); b.textContent = s.label || '';
+      const b = el('button', 'sw-nav__item'); b.type = 'button'; b.textContent = label;
       b.addEventListener('click', () => jumpTo(i)); nav.appendChild(b);
     }
   });
@@ -184,7 +202,7 @@ function mountLetsScroll(container, config) {
   // (where the copy peaks) and moves quicker near the seams. L=0 linear, L=1 full
   // mid-scene pause. f(0)=0, f(1)=1 always, so seam frames are untouched.
   const lingerEase = (x, L) => { L = clamp(L); const c = x - 0.5; return (1 - L) * x + L * (4 * c * c * c + 0.5); };
-  let vh = window.innerHeight, stageX = 0, totalW = 0, activeIndex = -1, ticking = false;
+  let vh = window.innerHeight, stageX = 0, totalW = 0, activeIndex = -1;
   let laidOutW = window.innerWidth;   // width the current layout was computed at (see onResize)
 
   function layout() {
@@ -192,42 +210,92 @@ function mountLetsScroll(container, config) {
     laidOutW = window.innerWidth;
     stageX = window.innerWidth > 860 ? 4 : 0;
     let off = 0;
-    SEGMENTS.forEach(s => { s.start = off * vh; off += s.w; s.end = off * vh; });
+    SEGMENTS.forEach(s => {
+      s.start = off * vh; off += s.w; s.end = off * vh;
+      const poster = isMobile() && s.stillM ? s.stillM : s.still;
+      if (poster && s.img.getAttribute('src') !== poster) s.img.src = poster;
+      const clip = isMobile() && s.clipM ? s.clipM : s.clip;
+      if (s.source !== clip) {
+        resetClip(s);
+        s.source = clip;
+      }
+    });
     totalW = off;
     track.style.height = (totalW * vh + vh) + 'px';   // +1vh so the last flight completes
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const offset = Y_OFF() - trackTop;
+    anchors.forEach((marker, i) => { marker.style.top = (scenePoint(i) + offset) + 'px'; });
+    if (readFrame) cancelAnimationFrame(readFrame);
     read();
   }
 
+  function scenePoint(i) {
+    const seg = dives[i];
+    const reveal = SECTIONS[i].reveal;
+    const progress = reveal === 'late' ? 0.94 : reveal === 'early' ? 0.14 : i === 0 ? 0.18 : i === N - 1 ? 0.75 : 0.5;
+    return seg.start + (seg.end - seg.start) * progress;
+  }
+
   function jumpTo(i) {
-    const seg = SECTIONS[i]._seg;
-    window.scrollTo({ top: Y_OFF() + seg.start + (seg.end - seg.start) * 0.5, behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollTo({ top: Y_OFF() + scenePoint(i), behavior: reduce ? 'instant' : 'smooth' });
   }
 
   function loadClip(s) {
     // Under prefers-reduced-motion we never load the clips at all — the stills stay up
     // and simply cross-dissolve as you scroll. No scrubbed video motion, no decode cost.
-    if (reduce || s.loading || s.failed || !s.clip) return;
+    if (reduce || s.loading || s.failed || !s.source) return;
     s.loading = true;
-    // Serve the lighter mobile encode on phones when one was provided.
-    const url = (isMobile() && s.clipM) ? s.clipM : s.clip;
-    fetch(url).then(r => r.ok ? r.blob() : Promise.reject(new Error('404')))
+    const request = new AbortController();
+    s.request = request;
+    fetch(s.source, { signal: request.signal }).then(r => r.ok ? r.blob() : Promise.reject(new Error('Video fetch failed: ' + r.status)))
       .then(blob => {
+        if (request.signal.aborted || events.signal.aborted) return;
         const v = document.createElement('video');
         v.className = 'sw-scene__video';
         v.muted = true; v.playsInline = true; v.preload = 'auto';
         v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-        v.src = URL.createObjectURL(blob);
-        v.addEventListener('loadedmetadata', () => { s.ready = true; read(); });
+        const blobUrl = URL.createObjectURL(blob);
+        s.blobUrl = blobUrl;
+        v.addEventListener('loadedmetadata', () => { s.ready = true; scheduleRead(); }, { signal: request.signal });
+        v.addEventListener('error', () => {
+          s.ready = false; s.hasClip = false; s.loading = false; s.failed = true;
+          s.el.classList.remove('has-clip');
+          releaseClip(s);
+          scheduleRead();
+        }, { signal: request.signal, once: true });
         // Reveal the video (hide the still poster) only once a real frame has
         // painted — on iOS a seeked-but-never-played muted video stays blank, so
         // hiding the still on metadata alone would flash an empty scene.
-        v.addEventListener('seeked', () => { s.el.classList.add('has-clip'); }, { once: true });
-        v.addEventListener('loadeddata', () => { try { v.pause(); } catch (e) {} if (userReady) primeVideo(v); });
+        v.addEventListener('seeked', () => { s.el.classList.add('has-clip'); scheduleSeek(); }, { signal: request.signal });
+        v.addEventListener('loadeddata', () => { if (userReady) primeVideo(v); scheduleSeek(); }, { signal: request.signal });
         s.el.appendChild(v); s.video = v; s.hasClip = true;
-      }).catch(() => { s.loading = false; s.failed = true; });
+        v.src = blobUrl;
+      }).catch(() => {
+        if (request.signal.aborted) return;
+        s.loading = false; s.failed = true;
+      });
+  }
+
+  function releaseClip(s) {
+    s.request?.abort();
+    if (!s.video) return;
+    s.video.pause();
+    s.video.removeAttribute('src');
+    s.video.load();
+    s.video.remove();
+    URL.revokeObjectURL(s.blobUrl);
+    s.video = null;
+  }
+
+  function resetClip(s) {
+    releaseClip(s);
+    s.loading = s.failed = s.ready = s.hasClip = false;
+    s.cur = s.lastReq = s.lastReqT = 0;
+    s.el.classList.remove('has-clip');
   }
 
   function read() {
+    readFrame = 0;
     const y = Math.max(0, (window.scrollY || window.pageYOffset) - Y_OFF());
     const fade = CROSSFADE * vh;
     let ci = 0;
@@ -240,7 +308,7 @@ function mountLetsScroll(container, config) {
       s.target = s.linger ? lingerEase(local, s.linger) : local;
       let outside = 0;
       if (y < s.start) outside = s.start - y; else if (y > s.end) outside = y - s.end;
-      const op = smooth(1 - outside / fade);
+      const op = fade > 0 ? smooth(1 - outside / fade) : Number(i === ci);
       s.el.style.opacity = op; s.visible = op > 0.001;
       s.el.style.zIndex = (i === ci) ? '120' : String(100 + Math.round(op * 10));
       if (!s.hasClip || !s.ready) {
@@ -250,7 +318,7 @@ function mountLetsScroll(container, config) {
     }
 
     for (let i = 0; i < N; i++) {
-      const seg = SECTIONS[i]._seg;
+      const seg = dives[i];
       const pr = clamp((y - seg.start) / (seg.end - seg.start), 0, 1);
       const before = y < seg.start, after = y > seg.end;
       let cop;
@@ -263,7 +331,8 @@ function mountLetsScroll(container, config) {
       const c = copies[i];
       c.style.opacity = cop;
       c.style.transform = reduce ? 'none' : `translateY(${(0.5 - pr) * 4}vh)`;
-      c.style.pointerEvents = cop > 0.5 ? 'auto' : 'none';
+      c.inert = cop <= 0.5;
+      c.style.pointerEvents = c.inert ? 'none' : 'auto';
     }
 
     const cur = SEGMENTS[ci];
@@ -271,22 +340,37 @@ function mountLetsScroll(container, config) {
       : (((y - cur.start) / (cur.end - cur.start)) > 0.5 ? cur.si + 1 : cur.si), 0, N - 1);
     if (near !== activeIndex) {
       activeIndex = near;
-      dots.forEach((d, k) => d.classList.toggle('is-active', k === near));
-      nav.querySelectorAll('.sw-nav__item').forEach((n, k) => n.classList.toggle('is-active', k === near));
+      dots.forEach(setCurrent);
+      nav.querySelectorAll('.sw-nav__item').forEach(setCurrent);
+      function setCurrent(button, index) {
+        button.classList.toggle('is-active', index === near);
+        if (index === near) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      }
       container.style.setProperty('--sw-accent', SECTIONS[near].accent || '');
     }
     scrollbarFill.style.transform = `scaleX(${clamp(y / (totalW * vh))})`;
     hint.style.opacity = clamp(1 - y / (0.5 * vh));
-    if (particles) particles.style.transform = `translate3d(0, ${-y * 0.05}px, 0)`;
-    ticking = false;
+    if (!reduce && !coarse) particles.style.transform = `translate3d(0, ${-y * 0.05}px, 0)`;
+    scheduleSeek();
+  }
+
+  function scheduleRead() {
+    if (!readFrame) readFrame = requestAnimationFrame(read);
+  }
+
+  function scheduleSeek() {
+    if (!reduce && !seekFrame && !document.hidden) seekFrame = requestAnimationFrame(raf);
   }
 
   function raf() {
+    seekFrame = 0;
+    let unsettled = false;
     // Desktop: tight tracking (high lerp, tiny eps) and seeks may REPLACE an in-flight
     // seek — the browser aborts the old one, which is what keeps fast scrolls fluid.
     // Phones keep the coarser, pile-up-safe path (never seek while seeking).
     const eps = isMobile() ? 0.02 : 0.004;
-    const lerpK = reduce ? 1 : (isMobile() ? 0.18 : 0.32);
+    const lerpK = isMobile() ? 0.18 : 0.32;
     const now = performance.now();
     for (let i = 0; i < NSEG; i++) {
       const s = SEGMENTS[i];
@@ -294,11 +378,14 @@ function mountLetsScroll(container, config) {
       // On phones a fast flick would pile up seeks and freeze the clip; cur keeps
       // lerping, so we snap to the latest target the moment the decoder is free.
       if (s.video.seeking && isMobile()) continue;
-      if (!s.visible && Math.abs(s.cur - s.target) < 0.002) continue;
-      s.cur += (s.target - s.cur) * lerpK;
-      const dur = s.video.duration || 1;
-      let t = clamp(s.cur, 0, 0.999) * dur;
-      t = Math.round(t * FPS) / FPS;   // frame-quantize to the source fps
+      if (!s.visible) continue;
+      const dur = s.video.duration;
+      if (!Number.isFinite(dur) || dur <= 0) continue;
+      const delta = s.target - s.cur;
+      s.cur += Math.abs(delta) * dur < 0.25 / FPS ? delta : delta * lerpK;
+      if (s.cur !== s.target) unsettled = true;
+      const lastFrame = Math.max(0, Math.ceil(dur * FPS) - 1);
+      const t = Math.min(lastFrame, Math.round(s.cur * dur * FPS)) / FPS;
       // Seek throttling: spamming currentTime keeps the decoder in `seeking` forever
       // and the painted frame never updates (the stutter users feel). Replace an
       // in-flight seek only when the target moved a lot AND the old seek had 120ms.
@@ -307,7 +394,7 @@ function mountLetsScroll(container, config) {
       s.lastReq = t; s.lastReqT = now;
       try { s.video.currentTime = t; } catch (e) {}
     }
-    requestAnimationFrame(raf);
+    if (unsettled) scheduleSeek();
   }
 
   // iOS needs a user gesture before a muted video will decode/paint reliably. On the
@@ -325,12 +412,26 @@ function mountLetsScroll(container, config) {
     userReady = true;
     SEGMENTS.forEach(s => primeVideo(s.video));
   }
-  window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
-  window.addEventListener('touchstart', onFirstGesture, { once: true, passive: true });
+  window.addEventListener('pointerdown', onFirstGesture, { ...options, once: true, passive: true });
+  window.addEventListener('touchstart', onFirstGesture, { ...options, once: true, passive: true });
 
   // Particles are a per-frame cost we can't afford alongside video scrubbing on a phone.
   seedParticles(particles, reduce || coarse);
-  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(read); } }, { passive: true });
+  motion.addEventListener('change', () => {
+    reduce = motion.matches;
+    if (reduce) {
+      if (seekFrame) cancelAnimationFrame(seekFrame);
+      seekFrame = 0;
+      SEGMENTS.forEach(resetClip);
+      particles.replaceChildren();
+      particles.style.removeProperty('transform');
+    } else {
+      seedParticles(particles, coarse);
+    }
+    scheduleRead();
+  }, options);
+  window.addEventListener('scroll', scheduleRead, { ...options, passive: true });
+  document.addEventListener('visibilitychange', scheduleSeek, options);
   // Mobile browsers fire `resize` every time the URL bar slides in/out. Re-running
   // layout() there rebuilds the track height and yanks the scroll position, so on
   // touch we ignore height-only changes and only relayout when the width actually
@@ -340,11 +441,23 @@ function mountLetsScroll(container, config) {
     if (coarse && window.innerWidth === laidOutW) return;
     layout();
   }
-  window.addEventListener('resize', onResize);
-  window.addEventListener('orientationchange', layout);
-  window.addEventListener('load', layout);
+  window.addEventListener('resize', onResize, options);
+  window.addEventListener('orientationchange', layout, options);
+  window.addEventListener('load', layout, options);
   layout();
-  requestAnimationFrame(raf);
+  const linkedScene = anchors.findIndex(marker => marker && location.hash === '#' + encodeURIComponent(marker.id));
+  if (linkedScene >= 0) window.scrollTo({ top: Y_OFF() + scenePoint(linkedScene), behavior: 'instant' });
+
+  return function destroy() {
+    if (events.signal.aborted) return;
+    events.abort();
+    if (readFrame) cancelAnimationFrame(readFrame);
+    if (seekFrame) cancelAnimationFrame(seekFrame);
+    SEGMENTS.forEach(releaseClip);
+    nodes.forEach(node => node.remove());
+    if (!hadRoot) container.classList.remove('sw-root');
+    container.style.setProperty('--sw-accent', originalAccent, originalPriority);
+  };
 
   // ---- helpers ----
   function el(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
@@ -401,7 +514,7 @@ function injectCSS() {
   .sw-nav{display:flex;gap:4px;padding:5px;background:color-mix(in srgb,#fff 55%,transparent);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--sw-accent) 16%,transparent);border-radius:999px;}
   .sw-nav__item{font:inherit;font-size:.82rem;color:var(--sw-ink-soft);border:0;background:transparent;cursor:pointer;padding:7px 14px;border-radius:999px;transition:color .25s,background .25s;}
   .sw-nav__item:hover{color:var(--sw-ink);} .sw-nav__item.is-active{color:#fff;background:var(--sw-accent);}
-  .sw-topcta{text-decoration:none;font-weight:600;font-size:.9rem;color:#fff;background:var(--sw-ink);padding:10px 20px;border-radius:999px;white-space:nowrap;}
+  .sw-topcta{text-decoration:none;font-weight:600;font-size:.9rem;color:var(--sw-bg);background:var(--sw-ink);padding:10px 20px;border-radius:999px;white-space:nowrap;}
   .sw-stage{position:fixed;inset:0;z-index:10;pointer-events:none;}
   .sw-scene{position:absolute;inset:0;opacity:0;overflow:hidden;will-change:opacity;}
   .sw-scene__video,.sw-scene__still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;}
@@ -410,14 +523,14 @@ function injectCSS() {
   .sw-copylayer::before{content:"";position:absolute;inset:0;width:min(58vw,780px);background:linear-gradient(90deg,var(--sw-bg) 0%,color-mix(in srgb,var(--sw-bg) 82%,transparent) 34%,color-mix(in srgb,var(--sw-bg) 40%,transparent) 62%,transparent 100%);}
   .sw-copy{position:absolute;left:clamp(18px,5vw,64px);top:50%;transform:translateY(-50%);width:min(42vw,460px);opacity:0;will-change:opacity,transform;}
   .sw-copy__num{font-family:ui-monospace,Menlo,monospace;font-size:.74rem;letter-spacing:.12em;color:var(--sw-ink-soft);}
-  .sw-copy__eyebrow{display:block;margin-top:18px;font-family:var(--sw-font-display);font-weight:700;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sw-accent);}
+  .sw-copy__eyebrow{display:block;margin-top:18px;font-family:var(--sw-font-display);font-weight:700;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--sw-accent) 35%,var(--sw-ink));}
   .sw-copy__title{font-family:var(--sw-font-display);font-weight:700;color:var(--sw-ink);font-size:clamp(2rem,4.4vw,3.5rem);line-height:1.03;margin:12px 0 0;letter-spacing:-.01em;text-shadow:0 2px 20px color-mix(in srgb,var(--sw-bg) 70%,transparent);}
   .sw-copy__body{margin-top:18px;font-size:clamp(1rem,1.25vw,1.14rem);line-height:1.55;color:color-mix(in srgb,var(--sw-ink) 78%,var(--sw-ink-soft));max-width:40ch;text-shadow:0 1px 12px color-mix(in srgb,var(--sw-bg) 90%,transparent);}
   .sw-copy__tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;}
   .sw-copy__tags li{font-size:.82rem;font-weight:600;color:color-mix(in srgb,var(--sw-accent) 70%,#000);padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--sw-accent) 14%,#fff);border:1px solid color-mix(in srgb,var(--sw-accent) 30%,transparent);}
   .sw-copy__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;pointer-events:auto;}
   .sw-btn{text-decoration:none;font-weight:600;font-size:.95rem;padding:13px 24px;border-radius:999px;transition:transform .2s;}
-  .sw-btn--primary{color:#fff;background:var(--sw-ink);} .sw-btn--primary:hover{transform:translateY(-2px);}
+  .sw-btn--primary{color:var(--sw-bg);background:var(--sw-ink);} .sw-btn--primary:hover{transform:translateY(-2px);}
   .sw-btn--ghost{color:var(--sw-ink);border:1.5px solid color-mix(in srgb,var(--sw-ink) 25%,transparent);} .sw-btn--ghost:hover{transform:translateY(-2px);}
   .sw-route{position:fixed;right:clamp(14px,2.4vw,30px);top:50%;z-index:40;transform:translateY(-50%);display:flex;flex-direction:column;gap:22px;padding:18px 10px;}
   .sw-route::before{content:"";position:absolute;left:50%;top:22px;bottom:22px;width:2px;transform:translateX(-50%);background:var(--sw-accent);opacity:.28;}
@@ -426,12 +539,13 @@ function injectCSS() {
   .sw-route__dot:hover i{transform:scale(1.25);background:var(--sw-accent);}
   .sw-route__dot.is-active i{background:var(--sw-accent);transform:scale(1.4);box-shadow:0 0 0 5px color-mix(in srgb,var(--sw-accent) 22%,transparent);}
   .sw-route__label{position:absolute;right:24px;top:50%;transform:translateY(-50%) translateX(6px);white-space:nowrap;font-size:.78rem;font-weight:600;color:var(--sw-ink);background:color-mix(in srgb,#fff 85%,transparent);backdrop-filter:blur(6px);padding:5px 11px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;border:1px solid color-mix(in srgb,var(--sw-accent) 14%,transparent);}
-  .sw-route__dot:hover .sw-route__label,.sw-route__dot.is-active .sw-route__label{opacity:1;transform:translateY(-50%) translateX(0);}
+  .sw-route__dot:hover .sw-route__label,.sw-route__dot:focus-visible .sw-route__label,.sw-route__dot.is-active .sw-route__label{opacity:1;transform:translateY(-50%) translateX(0);}
   .sw-hint{position:fixed;left:50%;bottom:26px;z-index:30;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sw-ink-soft);transition:opacity .3s;}
   .sw-hint i{width:22px;height:34px;border-radius:12px;border:2px solid color-mix(in srgb,var(--sw-ink) 28%,transparent);position:relative;}
   .sw-hint i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:7px;border-radius:2px;background:var(--sw-accent);transform:translateX(-50%);animation:sw-wheel 1.7s ease-in-out infinite;}
   @keyframes sw-wheel{0%{opacity:0;top:6px}40%{opacity:1}100%{opacity:0;top:17px}}
   .sw-track{position:relative;z-index:1;width:100%;pointer-events:none;}
+  .sw-anchor{position:absolute;inset-inline-start:0;}
   @media (max-width:860px){
     .sw-nav{display:none;}
     .sw-copylayer::before{width:100%;height:60%;top:auto;bottom:0;background:linear-gradient(0deg,var(--sw-bg) 8%,color-mix(in srgb,var(--sw-bg) 70%,transparent) 46%,transparent 100%);}
@@ -455,7 +569,7 @@ function injectCSS() {
     .sw-route__dot{width:28px;height:28px;}
     .sw-btn{padding:15px 26px;}
   }
-  @media (prefers-reduced-motion:reduce){ .sw-hint i::after{animation:none;} .sw-pt{display:none;} }
+  @media (prefers-reduced-motion:reduce){ .sw-hint i::after{animation:none;} .sw-pt{display:none;} .sw-btn,.sw-route__dot i,.sw-route__label{transition:none;} .sw-btn:hover{transform:none;} }
   `;
   // Wrap in a cascade layer so the page's own theme tokens (unlayered
   // :root / .sw-root { --sw-bg / --sw-ink / --sw-accent … }) always win over

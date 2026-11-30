@@ -27,11 +27,7 @@ Higgsfield generations take minutes — every `higgsfield ... --wait` call below
 to run inside a **backgrounded** script. Launch the whole script with your tool's
 background/detached mode and poll the progress log; never block the foreground.
 
-**Manual asset path (SKILL Step 1.7):** none of the generate scripts here run — the
-user renders from the prompt files and drops `still_<name>.png`, `dive_<name>.mp4`,
-`conn_<i>.mp4` into `$WORK` themselves. Validate each drop (count, aspect, duration,
-frame 0 matches the handed-over start frame), then §3 (frame extraction), §5/§6
-(encode) and everything after run unchanged.
+**User-rendered assets:** collect files from the [media handoff folders](build-and-handoff.md#hand-off-image-and-video-prompts). Validate each result, including the first frame for conditioned clips. Then stage copies as `$WORK/still_<name>.png`, `$WORK/dive_<name>.mp4`, and `$WORK/conn_<i>.mp4` for the internal frame extraction and encode scripts below. Run only the local stages that apply.
 
 ## 1. Scene stills (Step 2)
 

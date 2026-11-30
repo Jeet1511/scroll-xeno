@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "scroll-xeno",
-  "description": "Immersive scroll-scrubbed 'fly through the world' landing pages, generated with Higgsfield.",
+  "description": "Art-direct and build premium scroll-led websites, chaptered stories, product experiences, and seamless camera flights with a portable scroll-scrub engine.",
   "owner": {
     "name": "Jeet1511",
     "url": "https://github.com/jeet1511"
@@ -10,8 +10,10 @@
     {
       "name": "scroll-xeno",
       "source": "./",
-      "skills": ["./skills/xscroll"],
-      "description": "Build an immersive scroll-scrubbed landing page where a pre-rendered camera flies from outside each scene into its interior, then flows on to the next with no cuts. v1.0 production extension by Jeet1511: scrub-performance hardening, pacing/sensitivity knobs, interactive beats, countdown gate, hidden serverless admin panel, Vercel deployment.",
+      "skills": [
+        "./skills/xscroll"
+      ],
+      "description": "Art-direct and build premium scroll-led websites, chaptered stories, product experiences, and seamless camera flights with a portable scroll-scrub engine.",
       "category": "design"
     }
   ]

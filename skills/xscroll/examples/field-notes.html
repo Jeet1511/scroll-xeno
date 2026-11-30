@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ebeadb">
+<title>Where the water goes — A field notebook</title>
+<style>
+  :root { color-scheme: light; --paper:#ebeadb; --ink:#292a1e; --fern:#45523a; --line:#8e937c; --pad:clamp(1.25rem,6vw,6rem); }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:1rem/1.6 Georgia,serif; }
+  a { color:inherit; text-underline-offset:.3em; }
+  :focus-visible { outline:2px solid currentColor; outline-offset:5px; }
+  .skip { position:absolute; z-index:4; left:1rem; top:1rem; padding:.5rem; background:var(--paper); transform:translateY(-200%); }
+  .skip:focus { transform:none; }
+  header { position:sticky; z-index:3; top:0; display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.3rem 1rem; padding:.8rem var(--pad); background:var(--paper); border-bottom:1px solid var(--line); }
+  header span { letter-spacing:.075em; }
+  nav { display:flex; flex-wrap:wrap; gap:clamp(.7rem,3vw,2.2rem); font: .82rem/1.8 ui-monospace,monospace; }
+  nav a { display:inline-flex; min-height:28px; align-items:center; text-decoration-color:transparent; }
+  nav a:hover,nav a[aria-current] { text-decoration-color:currentColor; }
+  section { scroll-margin-top:6rem; padding:clamp(3rem,9vw,8rem) var(--pad); }
+  .intro { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:clamp(1.5rem,5vw,4rem); align-items:end; min-height:83svh; }
+  .meta { color:var(--fern); font: .85rem/1.55 ui-monospace,monospace; }
+  h1,h2 { margin:.3em 0; font-weight:400; letter-spacing:-.055em; line-height:.91; }
+  h1 { font-size:clamp(3.5rem,9.5vw,10rem); max-width:8ch; }
+  h2 { font-size:clamp(2.7rem,6vw,6rem); max-width:12ch; }
+  .lede { font-size:clamp(1.15rem,2.1vw,1.7rem); max-width:28ch; }
+  figure { margin:0; min-width:0; }
+  .diagram { display:grid; place-items:center; aspect-ratio:4/5; overflow:hidden; background:#d6dacc; border:1px solid var(--line); }
+  .diagram svg { display:block; width:100%; height:100%; }
+  figcaption { margin-top:.65rem; }
+  .chapter { background:#dce0d1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.7fr); gap:2rem 8vw; align-items:end; }
+  dl { margin:0; max-width:32rem; }
+  dl div { display:grid; grid-template-columns:7.5rem 1fr; gap:1rem; border-top:1px solid var(--line); padding:.75rem 0; }
+  dt { font-style:italic; }
+  dd { margin:0; }
+  .ending { min-height:65svh; background:#303a2c; color:#f0efdf; }
+  .ending p { max-width:40ch; }
+  @media(max-width:44rem) { .intro,.chapter { grid-template-columns:1fr; } .diagram { aspect-ratio:6/5; } }
+</style>
+</head>
+<body id="story">
+<a class="skip" href="#content">Skip to content</a>
+<header><span>Catchment Notes</span><nav aria-label="Chapters">
+  <a href="#source" data-scene-link="source">Source</a>
+  <a href="#crossing" data-scene-link="crossing">Crossing</a>
+  <a href="#return" data-scene-link="return">Return</a>
+</nav></header>
+<main id="content" tabindex="-1">
+<section class="intro" id="source" data-scene>
+  <div><p class="meta">A field notebook on the urban watershed</p><h1>Where the water goes.</h1>
+  <p class="lede">Follow one rainfall from the ridge, under the street, and back into daylight.</p>
+  <a href="#crossing">Follow the crossing ↓</a></div>
+  <figure><div class="diagram">
+    <svg viewBox="0 0 400 480" role="img" aria-labelledby="map-title" preserveAspectRatio="xMidYMid slice">
+      <title id="map-title">Schematic contours converging around a stream from upper left to lower right</title>
+      <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0h32" fill="none" stroke="#68725b" stroke-opacity=".25"/></pattern>
+      <path id="contour" d="M-130 195Q-40 245 75 170T260 145Q430 205 540 60" fill="none"/></defs>
+      <rect width="400" height="480" fill="url(#grid)"/>
+      <g stroke="#697760" stroke-width="1.4">
+        <use href="#contour" y="-116"/><use href="#contour" y="-89"/><use href="#contour" y="-61"/><use href="#contour" y="-34"/>
+        <use href="#contour" y="-7"/><use href="#contour" y="23"/><use href="#contour" y="52"/><use href="#contour" y="84"/>
+        <use href="#contour" y="117"/><use href="#contour" y="152"/><use href="#contour" y="187"/><use href="#contour" y="227"/>
+        <use href="#contour" y="265"/><use href="#contour" y="305"/><use href="#contour" y="348"/>
+      </g>
+      <path d="M58-15c-24 77 77 96 66 165s-34 72 30 117 20 77 77 104 65 23 98 123" fill="none" stroke="#d6dacc" stroke-width="12"/>
+      <path d="M58-15c-24 77 77 96 66 165s-34 72 30 117 20 77 77 104 65 23 98 123" fill="none" stroke="#344d40" stroke-width="4"/>
+      <circle cx="126" cy="140" r="6" fill="#344d40"/><circle cx="231" cy="371" r="6" fill="#344d40"/>
+    </svg>
+  </div><figcaption class="meta">Ridge to outlet · Schematic section</figcaption></figure>
+</section>
+<section class="chapter" id="crossing" data-scene>
+  <div><p class="meta">The crossing</p><h2>Beneath the kerb.</h2>
+  <p class="lede">Water gathers where grass gives way to asphalt. The first clue is usually a grate at the low point in the road.</p></div>
+  <dl><div><dt>Watch</dt><dd>Where the road camber sends a shallow sheet of water.</dd></div>
+  <div><dt>Listen</dt><dd>How the same flow sounds as it enters a culvert.</dd></div>
+  <div><dt>Mark</dt><dd>The first place reeds replace the hard channel walls.</dd></div></dl>
+</section>
+<section class="ending" id="return" data-scene>
+  <h2>Back in daylight.</h2><p>At the outlet, the stream spreads into a slower, shallower channel. Look for where sediment settles and vegetation begins to hold the bank.</p>
+  <p><a href="#source" data-scene-link="source">Return to the ridge ↑</a></p>
+</section>
+</main>
+<script type="module">
+  import { mountSceneCues } from '../references/scene-cues.js';
+  mountSceneCues(document.querySelector('#story'));
+</script>
+</body>
+</html>
